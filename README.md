@@ -17,7 +17,7 @@ Add this to your `.pre-commit-config.yaml` in any project:
 ~~~yaml
 repos:
   - repo: https://github.com/meek2100/pre-commit-context-header
-    rev: v0.1.1 # Use the latest tag
+    rev: v0.2.0 # Use the latest tag
     hooks:
       - id: context-headers
         args: [--fix] # Optional: Remove this line if you only want to check, not auto-fix
