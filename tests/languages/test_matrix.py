@@ -16,8 +16,6 @@ import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from pathlib import Path
 
-import tomllib  # type: ignore[import-not-found]
-
 from context_headers.config import COMMENT_STYLES, PHP_EXTS
 from context_headers.core import process_file
 from context_headers.languages.factory import get_strategy_for_file
@@ -84,11 +82,6 @@ def _parse_python(text: str) -> object:
     return ast.parse(text)
 
 
-def _parse_toml(text: str) -> object:
-    """Parse *text* as TOML."""
-    return tomllib.loads(text)
-
-
 def _parse_xml(text: str) -> object:
     """Parse *text* as XML."""
     return ET.fromstring(text)
@@ -101,10 +94,12 @@ def _parse_ini(text: str) -> object:
     return parser
 
 
+# TOML parse-safety is not checked here: tomllib is stdlib only from Python 3.11
+# and this project supports 3.10. .toml is still covered by the header and
+# idempotency checks above.
 _PARSE_SAMPLES: dict[str, str] = {
     ".py": "value = 1\n",
     ".pyi": "value: int\n",
-    ".toml": "value = 1\n",
     ".xml": "<root><value>1</value></root>\n",
     ".svg": ('<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>\n'),
     ".xaml": (
@@ -132,7 +127,6 @@ _PARSE_SAMPLES: dict[str, str] = {
 _PARSERS: dict[str, Callable[[str], object]] = {
     ".py": _parse_python,
     ".pyi": _parse_python,
-    ".toml": _parse_toml,
     ".xml": _parse_xml,
     ".svg": _parse_xml,
     ".xaml": _parse_xml,
