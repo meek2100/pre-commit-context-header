@@ -11,8 +11,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from context_headers.config import MAX_FILE_SIZE_BYTES
+from context_headers.config import COMMENT_STYLES, MAX_FILE_SIZE_BYTES
 from context_headers.core import process_file
+from context_headers.languages.factory import get_strategy_for_file
+from context_headers.languages.strategies import ShebangStrategy
 
 
 def test_process_file_adds_header(tmp_path: Path) -> None:
@@ -59,13 +61,19 @@ def test_process_file_no_fix_mode(
     assert f.read_text() == "print('hi')\n"
 
 
-def test_process_file_binary_skipped(tmp_path: Path) -> None:
+def test_process_file_binary_skipped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     """Verifies that files triggering UnicodeDecodeError are safely skipped."""
-    f = tmp_path / "binary.exe"
+    # Use a supported extension so the decode path is actually reached.
+    f = tmp_path / "binary.py"
     f.write_bytes(b"\x80\x81\x82")  # Invalid UTF-8
 
-    # Should return False (skipped)
+    # Should return False (skipped) and stay silent (binary file).
     assert not process_file(str(f), fix_mode=True)
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
     # File should remain unchanged
     assert f.read_bytes() == b"\x80\x81\x82"
 
@@ -92,30 +100,39 @@ def test_process_file_unsupported_extension_skipped(tmp_path: Path) -> None:
     assert f.read_text(encoding="utf-8") == "content"
 
 
-def test_process_file_stat_oserror(tmp_path: Path) -> None:
-    """Verifies that OSErrors during stat checks are handled gracefully."""
+def test_process_file_stat_oserror(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Verifies that OSErrors during stat checks warn on stderr and skip."""
     f = tmp_path / "stat_error.py"
     f.touch()
-    with patch("pathlib.Path.stat", side_effect=OSError):
+    with patch("pathlib.Path.stat", side_effect=OSError("stat failed")):
         assert not process_file(str(f), fix_mode=True)
+    assert f"Skipping {f}: stat failed" in capsys.readouterr().err
 
 
-def test_process_file_permission_error(tmp_path: Path) -> None:
-    """Verifies that PermissionError during stat checks is handled gracefully."""
+def test_process_file_permission_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Verifies PermissionError during stat warns on stderr and skips."""
     f = tmp_path / "perm_error.py"
     f.touch()
     # PermissionError is a subclass of OSError, but we want to ensure
     # we specifically catch it if logic splits in the future.
-    with patch("pathlib.Path.stat", side_effect=PermissionError):
+    with patch("pathlib.Path.stat", side_effect=PermissionError("denied")):
         assert not process_file(str(f), fix_mode=True)
+    assert f"Skipping {f}: denied" in capsys.readouterr().err
 
 
-def test_process_file_read_oserror(tmp_path: Path) -> None:
-    """Verifies that OSErrors during file reading are handled gracefully."""
+def test_process_file_read_oserror(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Verifies that OSErrors during file reading warn on stderr and skip."""
     f = tmp_path / "read_error.py"
     f.touch()
-    with patch("pathlib.Path.read_text", side_effect=OSError):
+    with patch("pathlib.Path.read_text", side_effect=OSError("read failed")):
         assert not process_file(str(f), fix_mode=True)
+    assert f"Skipping {f}: read failed" in capsys.readouterr().err
 
 
 def test_process_file_write_error(tmp_path: Path) -> None:
@@ -488,3 +505,77 @@ def test_process_file_declaration_deduplication(tmp_path: Path) -> None:
     assert process_file(str(xml), fix_mode=True)
     assert xml.read_text().count("<!-- File:") == 1
     assert xml.read_text().startswith(f'<?xml version="1.0"?>\n{correct_header}')
+
+
+def test_every_comment_style_header_contains_path_once() -> None:
+    """Verifies every COMMENT_STYLES entry builds a header with the path once."""
+    path = Path("unique/dir/example.txt")
+    for style in COMMENT_STYLES.values():
+        header = ShebangStrategy(style).get_expected_header(path)
+        assert header.endswith("\n")
+        assert header.count(path.as_posix()) == 1
+
+
+def test_handlebars_expected_header_is_not_mangled() -> None:
+    """Verifies .hbs double-brace comments survive header generation intact."""
+    strategy = get_strategy_for_file(Path("view.hbs"))
+    assert strategy is not None
+    header = strategy.get_expected_header(Path("view.hbs"))
+    assert header == "{{!-- File: view.hbs --}}\n"
+
+
+def test_kl_file_gets_header_without_raising(tmp_path: Path) -> None:
+    """Verifies a .kl file (braces in style) gets a header and is idempotent."""
+    f = tmp_path / "example.kl"
+    f.write_text("kl_value = 1\n", encoding="utf-8")
+
+    assert process_file(str(f), fix_mode=True)
+    content = f.read_text(encoding="utf-8")
+    assert content.startswith(f"{{ File: {f.as_posix()} }}\n")
+    assert not process_file(str(f), fix_mode=True)
+    assert f.read_text(encoding="utf-8") == content
+
+
+def test_sql_license_preamble_duplicate_header_dedupes(tmp_path: Path) -> None:
+    """Verifies a duplicate header after a '--' licence comment is removed."""
+    f = tmp_path / "query.sql"
+    f.write_text("-- license\n-- File: stale.sql\nSELECT 1;\n", encoding="utf-8")
+
+    assert process_file(str(f), fix_mode=True)
+    content = f.read_text(encoding="utf-8")
+    assert content.count("-- File:") == 1
+    assert content.startswith(f"-- File: {f.as_posix()}\n-- license\n")
+    assert "SELECT 1;" in content
+    assert not process_file(str(f), fix_mode=True)
+    assert f.read_text(encoding="utf-8") == content
+
+
+def test_process_file_missing_file_warns_and_returns_false(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Verifies a missing file prints a Skipping warning and returns False."""
+    missing = tmp_path / "missing.py"
+
+    assert not process_file(str(missing), fix_mode=True)
+    captured = capsys.readouterr()
+    assert f"Skipping {missing}:" in captured.err
+    assert captured.out == ""
+
+
+def test_is_comment_line_variants() -> None:
+    """Verifies is_comment_line shebang, marker, no-placeholder and empty cases."""
+    python_style = ShebangStrategy("# File: {}")
+    assert python_style.is_comment_line("# license\n")
+    assert not python_style.is_comment_line("#!/usr/bin/env python\n")
+    assert not python_style.is_comment_line("print('hi')\n")
+
+    sql_style = ShebangStrategy("-- File: {}")
+    assert sql_style.is_comment_line("-- license\n")
+    assert sql_style.is_comment_line("  -- indented licence\n")
+    assert not sql_style.is_comment_line("SELECT 1;\n")
+
+    handlebars_style = ShebangStrategy("{{!-- File: {} --}}")
+    assert handlebars_style.is_comment_line("{{!-- license --}}\n")
+
+    assert not ShebangStrategy("# File:").is_comment_line("# license\n")
+    assert not ShebangStrategy("{}").is_comment_line("# license\n")
