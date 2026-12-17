@@ -28,3 +28,21 @@ updates:
         patterns:
           - "*"
     open-pull-requests-limit: 5
+
+  # 3. Pre-commit hooks (.pre-commit-config.yaml)
+  # Replaces the custom pre-commit-sync workflow: Dependabot updates every
+  # hook rev (including this project's own hook) directly.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:20"
+      timezone: "America/Los_Angeles"
+    commit-message:
+      prefix: "chore"
+    groups:
+      pre-commit-hooks:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
