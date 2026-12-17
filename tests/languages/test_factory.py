@@ -13,6 +13,7 @@ from pathlib import Path
 from context_headers.config import COMMENT_STYLES
 from context_headers.languages.base import HeaderStrategy
 from context_headers.languages.factory import get_strategy_for_file
+from context_headers.languages.safety import is_ambiguous_ext
 from context_headers.languages.strategies import (
     DeclarationStrategy,
     DockerfileStrategy,
@@ -32,6 +33,11 @@ def test_factory_supports_all_config_extensions() -> None:
     and dotfiles (which are case-sensitive if they have no prefix).
     """
     for ext in COMMENT_STYLES:
+        # Ambiguous extensions are intentionally skipped by the factory.
+        if is_ambiguous_ext(ext):
+            assert get_strategy_for_file(Path(f"test{ext}")) is None
+            continue
+
         # 1. Attempt as a standard extension (e.g., test.py, test.R)
         # The factory logic lowercases extensions, so 'test.R' becomes '.r'.
         # If '.r' exists in config, this passes.
@@ -127,7 +133,6 @@ def test_factory_selects_correct_strategy() -> None:
     assert isinstance(get_strategy_for_file(Path("test.go")), ShebangStrategy)
     assert isinstance(get_strategy_for_file(Path("test.rs")), ShebangStrategy)
     assert isinstance(get_strategy_for_file(Path("test.zig")), ShebangStrategy)
-    assert isinstance(get_strategy_for_file(Path("test.v")), ShebangStrategy)
     assert isinstance(get_strategy_for_file(Path("test.nim")), ShebangStrategy)
     assert isinstance(get_strategy_for_file(Path("test.gleam")), ShebangStrategy)
     assert isinstance(get_strategy_for_file(Path("test.odin")), ShebangStrategy)
@@ -160,3 +165,16 @@ def test_factory_returns_none_for_unsupported() -> None:
     assert get_strategy_for_file(Path("test.json")) is None
     assert get_strategy_for_file(Path("test.class")) is None
     assert get_strategy_for_file(Path("test.pyc")) is None
+
+
+def test_factory_returns_none_for_ambiguous_exts() -> None:
+    """Verifies the factory skips ambiguous extensions (.m/.v/.cob)."""
+    assert get_strategy_for_file(Path("test.m")) is None
+    assert get_strategy_for_file(Path("test.v")) is None
+    assert get_strategy_for_file(Path("test.cob")) is None
+
+
+def test_factory_still_returns_strategy_for_normal_ext() -> None:
+    """Verifies a normal extension still yields a strategy."""
+    assert isinstance(get_strategy_for_file(Path("test.py")), PythonStrategy)
+    assert isinstance(get_strategy_for_file(Path("test.go")), ShebangStrategy)

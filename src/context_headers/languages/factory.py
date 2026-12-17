@@ -17,6 +17,7 @@ from ..config import (
     PYTHON_EXTS,
 )
 from .base import HeaderStrategy
+from .safety import is_ambiguous_ext
 from .strategies import (
     DeclarationStrategy,
     DockerfileStrategy,
@@ -54,6 +55,11 @@ def get_strategy_for_file(path_obj: Path) -> HeaderStrategy | None:
         # depending on pathlib version/platform, ensure we catch the full name.
         if not ext and path_obj.name.startswith("."):
             ext = path_obj.name
+
+    # Ambiguous extensions are skipped: the configured token is not
+    # valid for every language that uses the extension.
+    if is_ambiguous_ext(ext):
+        return None
 
     # 2. Get Comment Style
     style = COMMENT_STYLES.get(ext)

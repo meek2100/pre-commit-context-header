@@ -40,26 +40,26 @@ The tool uses specialized parsing strategies to insert headers safely without co
 2. **Encoding Cookie Preservation**: Headers are placed *after* Python PEP 263 `# -*- coding: ... -*-` cookies.
 3. **XML & Doctype Preservation**: Headers are placed *after* `<?xml ... ?>`, `<!DOCTYPE ...>`, and CSS `@charset`.
 4. **Dockerfile Directive Preservation**: Headers are placed *after* Docker parser directives (`# syntax=`, `# escape=`, `# check=`).
-5. **Frontmatter Preservation**: Headers are placed *after* YAML frontmatter blocks (`--- ... ---`) in Markdown and Astro files.
+5. **Frontmatter Preservation**: Headers are placed *after* YAML frontmatter blocks (`--- ... ---`) in Markdown (including MDX) and Astro files.
 6. **Automatic Deduplication**: If multiple headers exist in the preamble, redundant headers are cleanly removed while preserving intentional comments inside the code body.
 
 ## Supported File Types
 
-The tool supports context headers for **500+ file extensions**.
+The tool supports context headers for hundreds of file extensions.
 
 ### 🛠 Python & Scripting
 
-- **Python:** `.py`, `.pyi`, `.pyw`, `.pyx` (Strict PEP 263 preservation)
+- **Python:** `.py`, `.pyi`, `.pyw`, `.pyx`, `.pxd` (Strict PEP 263 preservation)
 - **Shell:** `.sh`, `.bash`, `.zsh`, `.fish`, `.ksh`, `.csh`, `.tcsh`
 - **Unix Tools:** `.awk`, `.sed`
-- **Dotfiles:** `.bashrc`, `.bash_profile`, `.zshrc`, `.gitignore`, `.dockerignore`, `.editorconfig`
+- **Dotfiles:** `.bashrc`, `.bash_profile`, `.zshrc`, `.gitignore`, `.dockerignore`, `.editorconfig`, `.env`, `.htaccess`, `.gitattributes`
 
 ### ⚙️ System & Backend
 
-- **C/C++/Obj-C:** `.c`, `.cpp`, `.h`, `.hpp`, `.cc`, `.cxx`, `.m`, `.mm`
+- **C/C++/Obj-C:** `.c`, `.cpp`, `.h`, `.hpp`, `.cc`, `.cxx`, `.mm`
 - **Java/JVM:** `.java`, `.kt` (Kotlin), `.scala`, `.groovy`
-- **Modern:** `.go`, `.rs` (Rust), `.swift`, `.dart`, `.zig`, `.nim`, `.v`, `.jl` (Julia)
-- **Microsoft / .NET:** `.cs` (C#), `.fs` (F#), `.bat`, `.cmd`, `.ps1` (PowerShell), `.xaml`, `.csproj`, `.vbproj`
+- **Modern:** `.go`, `.rs` (Rust), `.swift`, `.dart`, `.zig`, `.nim`, `.jl` (Julia)
+- **Microsoft / .NET:** `.cs` (C#), `.fs` (F#), `.vb`, `.bat`, `.cmd`, `.ps1` (PowerShell), `.xaml`, `.csproj`, `.vbproj`, and the MSBuild XML files `.fsproj`, `.props`, `.targets` (declaration-preserving)
 
 ### 🎨 Web & Frontend
 
@@ -74,15 +74,15 @@ The tool supports context headers for **500+ file extensions**.
 
 - **Config:** `.yaml`, `.yml`, `.toml`, `.ini`, `.conf`, `.cfg`, `.properties`
 - **Infrastructure:** `Dockerfile`, `Containerfile`, `Makefile`, `.tf` (Terraform), `.hcl`, `.dockerfile`, `.nix`, `.bicep`, `.wxs` (WiX)
-- **Data:** `.sql`, `.graphql`, `.proto` (Protobuf), `.json5`, `.hjson` (Note: Standard `.json` is excluded)
-- **Documentation:** `.md`, `.rst`, `.tex`, `.adoc`
+- **Data:** `.sql`, `.graphql`, `.proto` (Protobuf), `.json5`, `.jsonc`, `.hjson` (Note: Standard `.json` is excluded)
+- **Documentation:** `.md`, `.mdx`, `.tex`, `.adoc`
 
 ### 🧪 Functional & Scientific
 
 - **Functional:** `.ex` (Elixir), `.erl` (Erlang), `.hs` (Haskell), `.clj` (Clojure), `.elm`, `.ml` (OCaml), `.rkt` (Racket)
 - **Scientific:** `.r`, `.f90` (Fortran)
 
-(See [`src/context_headers/config.py`](file:///home/agentsvc/repos/pre-commit-context-header/src/context_headers/config.py) for the complete, authoritative list.)
+(See [`src/context_headers/config.py`](src/context_headers/config.py) for the complete, authoritative list of comment styles, and [`src/context_headers/languages/safety.py`](src/context_headers/languages/safety.py) for the ambiguous extensions that are skipped.)
 
 ## Configuration
 
@@ -104,4 +104,4 @@ hooks:
 - **Line Endings**: The tool uses Python's universal newline mode and normalizes line endings to the system default of the machine running the hook.
 - **File Size Limit**: Files larger than 1MB are automatically skipped to prevent hangs and performance degradation.
 - **Lockfile Protection**: Standard lockfiles (e.g., `package-lock.json`, `uv.lock`, `Cargo.lock`, `go.sum`, `poetry.lock`) are automatically skipped internally to prevent corruption.
-- **Ambiguity**: `.m` files are assumed to be Objective-C (using `//` comments). MATLAB/Octave users should exclude `.m` files in their pre-commit config to avoid syntax errors.
+- **Ambiguous extensions**: Extensions that map to several languages with incompatible comment syntax are skipped: no header is ever inserted, and the hook prints one stderr line naming the file and its extension (`Skipping <filepath>: ambiguous format '<ext>' (no safe comment syntax)`).

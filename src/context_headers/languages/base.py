@@ -21,9 +21,39 @@ class HeaderStrategy(ABC):
         self.comment_style = comment_style
 
     def get_expected_header(self, filepath: Path) -> str:
-        """Generate the expected header string."""
+        """Generate the expected header string.
+
+        Only the first ``{}`` placeholder is substituted; any other braces
+        in the comment style are literal template characters, not format
+        fields.
+        """
         clean_path = filepath.as_posix()
-        return self.comment_style.format(clean_path) + "\n"
+        return self.comment_style.replace("{}", clean_path, 1) + "\n"
+
+    def is_comment_line(self, line: str) -> bool:
+        """Check whether a line is a comment in this strategy's style.
+
+        Args:
+            line: The line to check.
+
+        Returns:
+            True if the stripped line starts with the comment marker of
+            this style. The marker is the first token of the stripped text
+            preceding ``{}`` (e.g. ``--`` from ``-- File: {}``), so ordinary
+            licence/preamble comments count, not only header-shaped lines.
+            A shebang is never a comment line for this check, and styles
+            without a ``{}`` placeholder (or with an empty marker) never
+            match.
+        """
+        if line.startswith("#!"):
+            return False
+        if "{}" not in self.comment_style:
+            return False
+        prefix = self.comment_style.split("{}", 1)[0].strip()
+        if not prefix:
+            return False
+        marker = prefix.split(maxsplit=1)[0]
+        return line.strip().startswith(marker)
 
     def is_header_line(self, line: str) -> bool:
         """Check if a line looks like a context header.

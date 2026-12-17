@@ -9,7 +9,7 @@
   # Note: This list explicitly duplicates config.py ALWAYS_SKIP_FILENAMES for performance.
   # We want pre-commit to filter these BEFORE spinning up the Python process.
   exclude: |
-    (?x)^(
+    (?x)^(.*/)?(
         package-lock\.json|
         yarn\.lock|
         pnpm-lock\.yaml|
@@ -29,7 +29,6 @@
         .*\.terraform\.lock\.hcl|
         .*\.min\.js|
         .*\.min\.css|
-        .*\.svg|
         .*\.json|
         .*\.geojson|
         .*\.map

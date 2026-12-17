@@ -10,7 +10,9 @@ This directory implements the **Strategy Pattern** for language-specific header 
 
 - **Base Class:** `HeaderStrategy` is the base class for all language-specific logic.
 - **Factory Mapping:** `factory.py:get_strategy_for_file` is the central mapping between file extensions and strategies.
-- **Extension Groups:** All extension groupings (e.g., `PYTHON_EXTS`, `XML_EXTS`) MUST be defined in `config.py` and imported here.
+- **Extension Groups:** All extension groupings (e.g., `PYTHON_EXTS`, `PHP_EXTS`, `FRONTMATTER_EXTS`, `DECLARATION_EXTS`) MUST be defined in `config.py` and imported here.
+- **Real Strategies:** `ShebangStrategy` (the fallback for supported types without a more specific strategy), `PythonStrategy`, `PhpStrategy`, `FrontmatterStrategy`, `DeclarationStrategy`, and `DockerfileStrategy`, all defined in `strategies.py`.
+- **Content Safety:** `safety.py` provides the ambiguous-skip and content-sniffing predicates. `is_ambiguous_ext` marks extensions whose configured comment token is not valid for every language using that extension; the factory returns `None` for them and `core.py` warns on stderr. `is_content_safe` sniffs container formats by content (for example, `.plist` is safe only for XML plists; binary `bplist00` and JSON plists are skipped).
 
 ---
 
@@ -30,7 +32,7 @@ This directory implements the **Strategy Pattern** for language-specific header 
 ## 3. Extension Guidelines: Adding New Languages
 
 1. **Update Config:** Add extension and comment style to `COMMENT_STYLES` in `config.py`.
-2. **Assign Strategy:** Map to `DefaultStrategy`, `ShebangStrategy`, `XmlStrategy`, or create a new one if needed.
+2. **Assign Strategy:** Map to `ShebangStrategy`, `PythonStrategy`, `PhpStrategy`, `FrontmatterStrategy`, `DeclarationStrategy`, or `DockerfileStrategy`, or create a new one if needed.
 3. **Update Factory:** Map the extension to the strategy in `factory.py`.
 4. **Add Test:** Verify mapping in `tests/languages/test_factory.py`.
 

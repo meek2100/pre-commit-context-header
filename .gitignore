@@ -38,3 +38,7 @@ logs/*.txt
 
 # Sandbox
 .agents/
+
+# Agent orchestration (local-only)
+.opencode/
+.tmp/

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .config import ALWAYS_SKIP_FILENAMES, MAX_FILE_SIZE_BYTES
 from .languages.factory import get_strategy_for_file
+from .languages.safety import is_ambiguous_ext, is_content_safe
 
 __all__ = ["process_file"]
 
@@ -52,12 +53,20 @@ def process_file(filepath: str, fix_mode: bool, remove_mode: bool = False) -> bo
     try:
         if path_obj.stat().st_size > MAX_FILE_SIZE_BYTES:
             return False
-    except (OSError, PermissionError):
+    except (OSError, PermissionError) as exc:
+        print(f"Skipping {filepath}: {exc}", file=sys.stderr)
         return False
 
     # 3. Strategy Selection
     strategy = get_strategy_for_file(path_obj)
     if not strategy:
+        ext = path_obj.suffix.lower()
+        if is_ambiguous_ext(ext):
+            print(
+                f"Skipping {filepath}: ambiguous format {ext!r} "
+                "(no safe comment syntax)",
+                file=sys.stderr,
+            )
         return False
 
     # 4. Read Content
@@ -66,8 +75,14 @@ def process_file(filepath: str, fix_mode: bool, remove_mode: bool = False) -> bo
         if text_content.startswith("\ufeff"):
             return False
 
+        if not is_content_safe(path_obj, text_content):
+            return False
+
         lines = text_content.splitlines(keepends=True)
-    except (UnicodeDecodeError, OSError):
+    except UnicodeDecodeError:
+        return False
+    except (OSError, PermissionError) as exc:
+        print(f"Skipping {filepath}: {exc}", file=sys.stderr)
         return False
 
     # 5. Determine Insertion Point via Strategy
@@ -107,10 +122,7 @@ def process_file(filepath: str, fix_mode: bool, remove_mode: bool = False) -> bo
         if (
             strategy.is_header_line(line)
             or stripped == "---"
-            or any(
-                stripped.startswith(p)
-                for p in ("#", "//", "/", "'''", '"""', "REM", "/*")
-            )
+            or strategy.is_comment_line(line)
         ):
             continue
 

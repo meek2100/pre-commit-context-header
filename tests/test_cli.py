@@ -112,3 +112,28 @@ def test_cli_sys_argv_fallback() -> None:
         with pytest.raises(SystemExit) as e:
             run()
         assert e.value.code == 0
+
+
+def test_cli_missing_file_warns_on_stderr(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Test that a missing file warns on stderr via Skipping and returns 0."""
+    missing = tmp_path / "missing.py"
+
+    assert run(["--fix", str(missing)]) == 0
+    captured = capsys.readouterr()
+    assert f"Skipping {missing}:" in captured.err
+    assert captured.out == ""
+
+
+def test_cli_kl_file_gets_header(tmp_path: Path) -> None:
+    """Test that a .kl file gets its brace-style header once, idempotently."""
+    f = tmp_path / "example.kl"
+    f.write_text("kl_value = 1\n", encoding="utf-8")
+
+    assert run(["--fix", str(f)]) == 1
+    content = f.read_text(encoding="utf-8")
+    assert content.startswith(f"{{ File: {f.as_posix()} }}\n")
+
+    assert run(["--fix", str(f)]) == 0
+    assert f.read_text(encoding="utf-8") == content

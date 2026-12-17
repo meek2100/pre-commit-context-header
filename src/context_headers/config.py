@@ -45,9 +45,9 @@ ALWAYS_SKIP_FILENAMES: set[str] = {
 
 # --- Extension Groupings (Single Source of Truth) ---
 
-PYTHON_EXTS: set[str] = {".py", ".pyi", ".pyw", ".pyx"}
+PYTHON_EXTS: set[str] = {".py", ".pyi", ".pyw", ".pyx", ".pxd"}
 PHP_EXTS: set[str] = {".php", ".phtml", ".php3", ".php4", ".phps"}
-FRONTMATTER_EXTS: set[str] = {".astro", ".md", ".markdown"}
+FRONTMATTER_EXTS: set[str] = {".astro", ".md", ".markdown", ".mdx"}
 
 # Extensions that require skipping Top-of-File declarations.
 # This includes XML, HTML, Web Templates (Razor/ASP), CSS (@charset),
@@ -79,6 +79,9 @@ DECLARATION_EXTS: set[str] = {
     ".wxs",
     ".csproj",
     ".vbproj",
+    ".fsproj",
+    ".props",
+    ".targets",
 }
 
 # Configuration: Comment styles for various extensions.
@@ -108,6 +111,7 @@ COMMENT_STYLES: dict[str, str] = {
     ".pyi": "# File: {}",
     ".pyw": "# File: {}",
     ".pyx": "# File: {}",
+    ".pxd": "# File: {}",
     ".coffee": "# File: {}",
     # --- Windows ---
     ".ps1": "# File: {}",
@@ -119,6 +123,7 @@ COMMENT_STYLES: dict[str, str] = {
     ".au3": "; File: {}",
     ".vbs": "' File: {}",
     ".vba": "' File: {}",
+    ".vb": "' File: {}",
     ".ws": "' File: {}",
     ".reg": "; File: {}",
     # --- Web & Frontend ---
@@ -236,6 +241,9 @@ COMMENT_STYLES: dict[str, str] = {
     ".gitignore": "# File: {}",
     ".dockerignore": "# File: {}",
     ".editorconfig": "# File: {}",
+    ".env": "# File: {}",
+    ".htaccess": "# File: {}",
+    ".gitattributes": "# File: {}",
     ".sql": "-- File: {}",
     ".ddl": "-- File: {}",
     ".dml": "-- File: {}",
@@ -248,6 +256,7 @@ COMMENT_STYLES: dict[str, str] = {
     ".mk": "# File: {}",
     ".cmake": "# File: {}",
     ".json5": "// File: {}",
+    ".jsonc": "// File: {}",
     ".hjson": "// File: {}",
     ".nix": "# File: {}",
     ".bicep": "// File: {}",
@@ -255,9 +264,13 @@ COMMENT_STYLES: dict[str, str] = {
     ".wxs": "<!-- File: {} -->",
     ".csproj": "<!-- File: {} -->",
     ".vbproj": "<!-- File: {} -->",
+    ".fsproj": "<!-- File: {} -->",
+    ".props": "<!-- File: {} -->",
+    ".targets": "<!-- File: {} -->",
     # --- Documentation ---
     ".md": "<!-- File: {} -->",
     ".markdown": "<!-- File: {} -->",
+    ".mdx": "{/* File: {} */}",
     ".rst": ".. File: {}",
     ".adoc": "// File: {}",
     ".asciidoc": "// File: {}",
@@ -460,7 +473,7 @@ COMMENT_STYLES: dict[str, str] = {
     ".nr": "// File: {}",
     ".ns2": '" File: {} "',
     ".nsi": "; File: {}",
-    ".nu": "; File: {}",
+    ".nu": "# File: {}",
     ".nut": "// File: {}",
     ".obj": "# File: {}",
     ".obl": "(* File: {} *)",
@@ -528,7 +541,7 @@ COMMENT_STYLES: dict[str, str] = {
     ".rq": "# File: {}",
     ".rsc": "// File: {}",
     ".sa": "-- File: {}",
-    ".sas": "* File: {}",
+    ".sas": "/* File: {} */",
     ".scad": "// File: {}",
     ".sci": "// File: {}",
     ".self": '" File: {} "',
