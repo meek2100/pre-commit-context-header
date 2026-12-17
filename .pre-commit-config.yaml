@@ -22,7 +22,7 @@ repos:
   # 2. Project Specific Fixers (Fast)
   # Apply headers now that the file is clean.
   - repo: https://github.com/meek2100/pre-commit-context-header
-    rev: v0.1.1
+    rev: v0.2.0
     hooks:
       - id: context-headers
         args: [--fix]
