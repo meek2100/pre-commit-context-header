@@ -30,9 +30,9 @@ Changelog = "https://github.com/meek2100/pre-commit-context-header/releases"
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "pre-commit>=4.6.2",
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "pyright>=1.1.414",
     "types-setuptools>=80.9.0",
     "types-PyYAML>=6.0.12",
@@ -42,9 +42,9 @@ dev = [
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "pre-commit>=4.6.2",
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "pyright>=1.1.414",
     "types-setuptools>=80.9.0",
     "types-PyYAML>=6.0.12",
